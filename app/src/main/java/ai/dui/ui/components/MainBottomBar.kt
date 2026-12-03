@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +41,9 @@ import androidx.compose.ui.unit.sp
  * The app's bottom navigation bar: Chat · Files · Terminal · Preview.
  *
  * The selected tab gets the accent pill behind its icon and an accent label (the look the Chat tab has);
- * every other tab uses the same layout with a muted icon/label, so all four tabs share one style.
- * Preview opens the app's built-in web preview browser (AppViewMode.BROWSER).
+ * every other tab uses the same layout with a muted icon/label, so all tabs share one style.
+ * Browser opens the app's tabbed browser (AppViewMode.BROWSER); Preview opens the running project's
+ * local build in a loopback-only WebView (AppViewMode.PREVIEW).
  */
 @Composable
 fun MainBottomBar(
@@ -53,7 +55,8 @@ fun MainBottomBar(
         Triple("Chat", Icons.Outlined.ChatBubbleOutline, AppViewMode.CHAT),
         Triple("Files", Icons.Outlined.FolderOpen, AppViewMode.FILES),
         Triple("Terminal", Icons.Outlined.Terminal, AppViewMode.TERMINAL),
-        Triple("Preview", Icons.Outlined.Language, AppViewMode.BROWSER)
+        Triple("Browser", Icons.Outlined.Language, AppViewMode.BROWSER),
+        Triple("Preview", Icons.Outlined.PlayCircle, AppViewMode.PREVIEW)
     )
     Column(
         modifier = modifier

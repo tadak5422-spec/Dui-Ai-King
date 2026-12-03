@@ -38,7 +38,9 @@ enum class AppViewMode {
     NOTES,
     FILES,
     /** The Run screen: a folder's commands and their live output (runs keep going on other screens) */
-    RUN
+    RUN,
+    /** The bottom bar's Preview: the running project's localhost build in a WebView */
+    PREVIEW
 }
 
 class MainActivity : ComponentActivity() {
@@ -99,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     "NOTES" -> AppViewMode.NOTES
                     "FILES" -> AppViewMode.FILES
                     "RUN" -> AppViewMode.RUN
+                    "PREVIEW" -> AppViewMode.PREVIEW
                     else -> AppViewMode.CHAT
                 }
             }
@@ -149,6 +152,11 @@ class MainActivity : ComponentActivity() {
                         "FILES" -> {
                             previousViewMode = currentViewMode
                             currentViewMode = AppViewMode.FILES
+                        }
+
+                        "PREVIEW" -> {
+                            previousViewMode = currentViewMode
+                            currentViewMode = AppViewMode.PREVIEW
                         }
 
                         "RUN" -> {
@@ -442,6 +450,30 @@ class MainActivity : ComponentActivity() {
                                             onClose = {
                                                 currentViewMode =
                                                     if (previousViewMode == AppViewMode.BROWSER) AppViewMode.CHAT else previousViewMode
+                                            }
+                                        )
+                                    }
+                                }
+
+                                // Persistent Preview Screen (the running project's localhost build; the WebView survives switching away)
+                                var hasEverOpenedPreview by remember { mutableStateOf(false) }
+                                if (currentViewMode == AppViewMode.PREVIEW) hasEverOpenedPreview = true
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            val isVisible = currentViewMode == AppViewMode.PREVIEW
+                                            alpha = if (isVisible) 1f else 0f
+                                            translationX = if (isVisible) 0f else 20000f
+                                        }
+                                ) {
+                                    if (hasEverOpenedPreview) {
+                                        ai.dui.ui.preview.PreviewScreen(
+                                            isVisible = currentViewMode == AppViewMode.PREVIEW,
+                                            onOpenInBrowser = { url ->
+                                                ai.dui.ui.browser.BrowserSessionManager.instance.addNewTab(url)
+                                                previousViewMode = currentViewMode
+                                                currentViewMode = AppViewMode.BROWSER
                                             }
                                         )
                                     }
