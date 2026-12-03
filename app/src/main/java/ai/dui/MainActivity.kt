@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -335,7 +336,7 @@ class MainActivity : ComponentActivity() {
                                             .fillMaxWidth()
                                             // the bottom bar provides the navigation-bar inset: without this the
                                             // screens would add it again and leave a gap above the bar
-                                            .consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+                                            .consumeWindowInsets(WindowInsets.navigationBars)
                                     ) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
