@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -184,7 +185,7 @@ fun PreviewScreen(
         webView?.loadUrl(url)
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp
@@ -298,12 +299,32 @@ fun PreviewScreen(
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.mediaPlaybackRequiresUserGesture = false
+                        // Lay the page out like Chrome on a phone: honour the page's viewport meta, zoom out
+                        // wide/desktop-style pages to fit the screen, and let pinch zoom handle the rest.
+                        settings.useWideViewPort = true
+                        settings.loadWithOverviewMode = true
+                        settings.setSupportZoom(true)
+                        settings.builtInZoomControls = true
+                        settings.displayZoomControls = false
+                        settings.defaultTextEncodingName = "UTF-8"
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                 loading = newProgress < 100
                             }
                         }
                         webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                super.onPageFinished(view, url)
+                                val page = view ?: return
+                                // Some pages focus an input or a results area on load and end up scrolled
+                                // down, which cuts the top of the app; a preview always starts at the top.
+                                fun resetToTop() {
+                                    page.scrollTo(0, 0)
+                                    page.evaluateJavascript("window.scrollTo(0, 0)") {}
+                                }
+                                page.post { resetToTop() }
+                                page.postDelayed({ resetToTop() }, 400)
+                            }
                             override fun shouldOverrideUrlLoading(
                                 view: WebView?,
                                 request: WebResourceRequest?
