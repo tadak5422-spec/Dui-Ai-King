@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * and the android_automation_mcp server refuses to connect until then.
  */
 @Composable
-fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: () -> Unit) {
+fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { AdbConnectManager.init(context); AdbConnectManager.refresh() }
@@ -143,7 +143,6 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
             Hint("Adds what accessibility can't do: pressing any key, installing, uninstalling and force-stopping apps, and running adb shell commands.")
             CheckRow("ADB connected", adbDevice != null)
             adbDevice?.let { Text(it.serial, fontFamily = FontFamily.Monospace, fontSize = 12.sp) }
-            if (adbDevice == null) OutlinedButton(onClick = onOpenAdbConnect) { Text("Open ADB Connect") }
         }
 
         // Next step

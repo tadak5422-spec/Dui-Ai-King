@@ -98,8 +98,6 @@ enum class SettingsSection(val title: String, val subtitle: String) {
     MCP("MCP Servers", "Model Context Protocol tools & integrations"),
     SKILLS_PLUGINS("Skills & Plugins", "Agent capabilities, Google plugins, and extensions"),
     TERMINAL("Terminal & Shell", "SSH configuration, local tools, and styling"),
-    BACKUPS("Backups & Restore", "Backup rootfs environment and AGY chat histories"),
-    DATA_PROTECTION("Data Loss Protection", "Uninstall shield & App Info clear data protection"),
     PROJECT_CHECKPOINTS("Project checkpoints", "Go back to before any chat message: files restored with a preview"),
     COMMANDS("Commands & Permissions", "Auto-run policy, sandbox mode, and tool approvals"),
     ANTIGRAVITY("Antigravity", "CLI, MCP servers, skills & plugins, commands & permissions"),
@@ -132,7 +130,6 @@ enum class SettingsSection(val title: String, val subtitle: String) {
     DIAGNOSTICS("Diagnostics & Performance", "Live network connections, active streams & thread HUD"),
     UTILITIES("Utilities", "Handy device tools"),
     GITHUB("GitHub", "Sign in with the GitHub CLI, your repositories and git credentials"),
-    ADB_CONNECT("ADB Connect", "Connect the terminal's adb to this phone over Wireless debugging"),
     ANDROID_AUTOMATION("Android Automation", "Let AI agents see and control this phone"),
     REA("REA · Reverse Engineering", "Let agents analyze APKs, Flutter, React Native and native code"),
     REA_GROUPS("REA Tool Groups", "Which REA tools each REA MCP server shows"),
@@ -585,21 +582,6 @@ fun SettingsDialog(
                         onOpenLocalTerminal = onOpenLocalTerminal
                     )
 
-                    SettingsSection.BACKUPS -> BackupsSubScreen(
-                        isServerOnline = isServerOnline,
-                        isBridgeOnline = isBridgeOnline,
-                        cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        onStopServer = {
-                            LocalServerManager.stopServer()
-                        }
-                    )
-
-                    SettingsSection.DATA_PROTECTION -> DataProtectionSubScreen(
-                        cardBg = cardBg,
-                        cardBorder = cardBorder
-                    )
-
                     SettingsSection.COMMANDS -> CommandsSubScreen(
                         commandAutoExecutionPolicy = commandAutoExecutionPolicy,
                         commandSandboxEnabled = commandSandboxEnabled,
@@ -734,14 +716,9 @@ fun SettingsDialog(
                             onDismiss()
                         }
                     )
-                    SettingsSection.ADB_CONNECT -> AdbConnectScreen(
-                        cardBg = cardBg,
-                        cardBorder = cardBorder
-                    )
                     SettingsSection.ANDROID_AUTOMATION -> AndroidAutomationScreen(
                         cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT }
+                        cardBorder = cardBorder
                     )
                     SettingsSection.TERMUX_SUPPORT -> TermuxSupportMenu(
                         cardBg = cardBg,
@@ -753,20 +730,17 @@ fun SettingsDialog(
                     )
                     SettingsSection.X11_DESKTOP -> X11DesktopScreen(
                         cardBg = cardBg,
-                        cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT }
+                        cardBorder = cardBorder
                     )
                     SettingsSection.REA -> ReaScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
                         onOpenGroups = { currentSection = SettingsSection.REA_GROUPS },
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
                         onOpenPlugins = { currentSection = SettingsSection.WEBVIEW_EXTENSIONS }
                     )
                     SettingsSection.ANDROID_DEV -> AndroidDevScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
                         onOpenPlugins = { currentSection = SettingsSection.WEBVIEW_EXTENSIONS }
                     )
                     SettingsSection.REA_GROUPS -> ReaGroupsScreen(
@@ -925,7 +899,6 @@ private fun MainSettingsMenu(
                 row(SettingsSection.TERMINAL, Icons.Outlined.Terminal, c.accentIndigo,
                     if (useSshTerminal || ai.dui.data.preferences.AuthPreferences.currentRemoteMode) "SSH" else "Local"),
                 githubRow,
-                deviceTools.adb,
                 deviceTools.automation,
                 reaRow,
                 androidDevRow,
@@ -935,12 +908,6 @@ private fun MainSettingsMenu(
                 if (utilityRows(onNavigate).isNotEmpty()) row(SettingsSection.UTILITIES, Icons.Outlined.Handyman, c.accentTeal) else null,
                 row(SettingsSection.DIAGNOSTICS, Icons.Outlined.Speed, c.success,
                     if (isFloatingDiagnosticsEnabled) "HUD on" else null, if (isFloatingDiagnosticsEnabled) QuotaGreen else null)
-            ),
-            listOfNotNull(
-                // backups are of the phone's own Linux environment, so only with it installed and not in server mode
-                if (isLocalToolsInstalled && !ai.dui.data.preferences.AuthPreferences.currentRemoteMode)
-                    row(SettingsSection.BACKUPS, Icons.Outlined.Backup, c.info) else null,
-                row(SettingsSection.DATA_PROTECTION, Icons.Outlined.Security, c.success)
             ),
             listOf(
                 row(SettingsSection.ABOUT, Icons.Outlined.Info, c.accentAlt, "v${BuildConfig.VERSION_NAME}")
@@ -1109,18 +1076,11 @@ private fun rememberAndroidDevRow(onNavigate: (SettingsSection) -> Unit): Settin
     }
 }
 
-/** The ADB Connect and Android Automation rows of the main settings page, with their live state. */
-private class DeviceToolRows(val adb: SettingsRowItem, val automation: SettingsRowItem)
+/** The Android Automation row of the main settings page, with its live state. */
+private class DeviceToolRows(val automation: SettingsRowItem)
 
 @Composable
 private fun rememberDeviceToolRows(onNavigate: (SettingsSection) -> Unit): DeviceToolRows {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        ai.dui.data.adb.AdbConnectManager.init(context)
-        ai.dui.data.adb.AdbConnectManager.refresh()
-    }
-    val adb by ai.dui.data.adb.AdbConnectManager.state.collectAsState()
-    val connected = adb.connectedDevice
     var automationAllowed by remember { mutableStateOf(ai.dui.data.automation.AndroidAutomation.isServiceRunning()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1130,15 +1090,6 @@ private fun rememberDeviceToolRows(onNavigate: (SettingsSection) -> Unit): Devic
     }
     val c = ai.dui.theme.AppColors
     return DeviceToolRows(
-        adb = SettingsRowItem(
-            Icons.Outlined.PhonelinkSetup, c.accentTeal, SettingsSection.ADB_CONNECT.title,
-            when {
-                connected != null -> "Connected"
-                adb.adbInstalled == false -> "Not installed"
-                else -> null
-            },
-            if (connected != null) QuotaGreen else if (adb.adbInstalled == false) c.warning else null
-        ) { onNavigate(SettingsSection.ADB_CONNECT) },
         automation = SettingsRowItem(
             Icons.Outlined.TouchApp, c.accentAlt, SettingsSection.ANDROID_AUTOMATION.title,
             if (automationAllowed) "Allowed" else "Off", if (automationAllowed) QuotaGreen else null
