@@ -48,10 +48,11 @@ fun LocalFolderPickerDialog(
 ) {
     val context = LocalContext.current
     val home = remember { LocalEnvironmentManager.getHomeDir(context) }
+    val projectsDir = remember { LocalEnvironmentManager.getProjectsDir(context) }
     var current by remember {
         mutableStateOf(
             startPath?.let { File(it) }?.takeIf { it.isDirectory }
-                ?: LocalEnvironmentManager.getProjectsDir(context).takeIf { it.isDirectory }
+                ?: projectsDir.takeIf { it.isDirectory }
                 ?: home.takeIf { it.isDirectory }
                 ?: context.filesDir
         )
@@ -90,6 +91,19 @@ fun LocalFolderPickerDialog(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         modifier = Modifier.weight(1f)
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TextButton(onClick = { current = projectsDir.takeIf { it.isDirectory } ?: home }) {
+                        Text("Project folder", fontSize = 11.sp)
+                    }
+                    TextButton(onClick = {
+                        current = android.os.Environment.getExternalStorageDirectory() ?: current
+                    }) {
+                        Text("Phone storage", fontSize = 11.sp)
+                    }
                 }
                 if (directories.isEmpty()) {
                     Text(
