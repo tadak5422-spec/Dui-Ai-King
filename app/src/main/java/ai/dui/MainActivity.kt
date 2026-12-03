@@ -7,8 +7,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -294,10 +297,46 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        // Bottom bar hides while the keyboard is up (adjustResize would otherwise stack it
+                        // on top of the keyboard, above the input the user is typing into).
+                        val keyboardOpen = imeInsets.getBottom(density) > 0
+
+                        // Shared by the bottom bar's Terminal tab and the floating switcher's Terminal item.
+                        val switcherUseSsh by chatViewModel.useSshTerminal.collectAsState(initial = false)
+                        val switcherToolsInstalled by chatViewModel.isLocalToolsInstalled.collectAsState(initial = false)
+                        val switcherToolsEnabled by chatViewModel.isLocalToolsEnabled.collectAsState(initial = false)
+                        var showSwitcherToolsInstall by remember { mutableStateOf(false) }
+                        val openTerminalFromSwitcher: () -> Unit = {
+                            val ready = switcherUseSsh ||
+                                ai.dui.data.preferences.AuthPreferences.currentRemoteMode ||
+                                (switcherToolsInstalled && switcherToolsEnabled)
+                            when {
+                                ready -> {
+                                    previousViewMode = currentViewMode
+                                    currentViewMode = AppViewMode.TERMINAL
+                                }
+                                switcherToolsInstalled -> {
+                                    chatViewModel.setLocalToolsEnabled(true)
+                                    previousViewMode = currentViewMode
+                                    currentViewMode = AppViewMode.TERMINAL
+                                }
+                                else -> showSwitcherToolsInstall = true
+                            }
+                        }
+
                         CompositionLocalProvider(
                             ai.dui.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            // the bottom bar provides the navigation-bar inset: without this the
+                                            // screens would add it again and leave a gap above the bar
+                                            .consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+                                    ) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
                                     modifier = Modifier
@@ -509,30 +548,28 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
+                                    } // end of the persistent screens container
+                                    if (!keyboardOpen) {
+                                        ai.dui.ui.components.MainBottomBar(
+                                            currentViewMode = currentViewMode,
+                                            onSelect = { mode ->
+                                                if (mode != currentViewMode) {
+                                                    when (mode) {
+                                                        AppViewMode.TERMINAL -> openTerminalFromSwitcher()
+                                                        else -> {
+                                                            previousViewMode = currentViewMode
+                                                            currentViewMode = mode
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                } // end of the Column holding the screens + the bottom bar
+
                                 // Floating App Switcher Across Whole App (always on; renders on top of Chat, IDE, Terminal, Browser)
                                 // Its Terminal needs a shell: SSH, server mode, or the local Linux tools (turned on here when
                                 // installed but off); without any, it offers to install the Linux tools instead.
-                                val switcherUseSsh by chatViewModel.useSshTerminal.collectAsState(initial = false)
-                                val switcherToolsInstalled by chatViewModel.isLocalToolsInstalled.collectAsState(initial = false)
-                                val switcherToolsEnabled by chatViewModel.isLocalToolsEnabled.collectAsState(initial = false)
-                                var showSwitcherToolsInstall by remember { mutableStateOf(false) }
-                                val openTerminalFromSwitcher: () -> Unit = {
-                                    val ready = switcherUseSsh ||
-                                        ai.dui.data.preferences.AuthPreferences.currentRemoteMode ||
-                                        (switcherToolsInstalled && switcherToolsEnabled)
-                                    when {
-                                        ready -> {
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.TERMINAL
-                                        }
-                                        switcherToolsInstalled -> {
-                                            chatViewModel.setLocalToolsEnabled(true)
-                                            previousViewMode = currentViewMode
-                                            currentViewMode = AppViewMode.TERMINAL
-                                        }
-                                        else -> showSwitcherToolsInstall = true
-                                    }
-                                }
                                 // Double-tap "back" target: the screen shown just before the current one, however we
                                 // got here (switcher, close buttons, other in-app navigation). Tracked separately from
                                 // previousViewMode because the close handlers don't update that.
